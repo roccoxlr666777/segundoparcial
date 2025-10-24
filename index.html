@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Exámenes - UDAL</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        
+        :root {
+            --primary-blue: #0d47a1;
+            --secondary-blue: #1976d2;
+            --accent-wine: #880e4f;
+            --background-color: #f0f2f5;
+            --text-color-dark: #1a2b4b;
+            --text-color-light: #5a6a85;
+            --valid-color: #2e7d32;
+            --invalid-color: #c62828;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* --- Estilos del Hub --- */
+        .hub-container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            margin: 20px auto;
+            position: relative;
+        }
+
+        .header-logo { max-width: 180px; margin-bottom: 20px; }
+        h1.hub-title { color: var(--text-color-dark); font-weight: 700; margin-bottom: 5px; }
+        p.subtitle { color: var(--text-color-light); margin-bottom: 30px; font-size: 1.1em; }
+
+        .exam-grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .exam-card {
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+        }
+        .exam-card:hover { transform: scale(1.05); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2); }
+        .exam-card span { display: block; }
+        .exam-card .version-tag { font-size: 0.7em; opacity: 0.8; margin-top: 5px; background-color: rgba(0,0,0,0.2); padding: 2px 8px; border-radius: 10px; }
+
+        .exam-card.type-1 { background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue)); }
+        .exam-card.type-2 { background: linear-gradient(145deg, #6a0b3c, var(--accent-wine)); }
+        .exam-card.type-3 { background: linear-gradient(145deg, #1b5e20, #43a047); }
+
+
+        #teacher-area-btn {
+            margin-top: 40px;
+            padding: 12px 24px;
+            font-size: 1em;
+            font-weight: 600;
+            color: #fff;
+            background-color: var(--text-color-light);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        #teacher-area-btn:hover { background-color: var(--text-color-dark); transform: translateY(-2px); }
+
+
+        /* --- Estilos Generales del Examen --- */
+        .exam-page { display: none; /* Oculto por defecto */ }
+        .main-container { width: 95%; max-width: 1400px; margin: 20px auto; display: flex; flex-direction: column; align-items: center; }
+        .header h1 { color: var(--text-color-dark); margin: 0; font-size: 2.2rem; font-weight: 700; text-align: center;}
+        .student-info { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); justify-content: center; width: 100%; box-sizing: border-box; }
+        .student-info input { border: 1px solid #ccc; border-radius: 8px; padding: 10px 15px; font-size: 1rem; }
+        .progress-container { width: 100%; background-color: #e0e0e0; border-radius: 25px; margin-bottom: 25px; height: 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1); }
+        .progress-bar { width: 0%; height: 100%; background-color: var(--primary-blue); border-radius: 25px; transition: width 0.4s ease-in-out; text-align: center; line-height: 20px; color: white; font-size: 0.8rem; }
+        .exam-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; width: 100%; }
+        .question-card { background-color: #ffffff; border-radius: 12px; border: 1px solid #e0e0e0; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease; min-height: 320px; }
+        .question-card.unanswered-highlight { border-color: var(--invalid-color); box-shadow: 0 0 10px rgba(220, 53, 69, 0.4); }
+        .question-header { font-weight: 700; color: var(--text-color-dark); font-size: 1.1em; margin-bottom: 10px; text-align: center; }
+        .question-text, .case-study p, .case-study li { font-size: 1em; text-align: left; margin-bottom: 15px; flex-grow: 1; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
+        .question-text { text-align: center; }
+        .options { display: flex; flex-direction: column; gap: 8px; }
+        .option { background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; border-radius: 8px; font-size: 0.9em; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .option.selected { background-color: var(--secondary-blue); color: white; border-color: var(--primary-blue); }
+        .option.valid { background-color: var(--valid-color) !important; color: white; border-color: var(--valid-color); }
+        .option.invalid { background-color: var(--invalid-color) !important; color: white; border-color: var(--invalid-color); }
+        
+        .action-btn { 
+            margin-top: 30px; 
+            padding: 15px 30px; 
+            font-size: 1.2em; 
+            font-weight: 700; 
+            color: #fff; 
+            background: linear-gradient(45deg, #1976d2, var(--primary-blue)); 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: transform 0.2s, box-shadow 0.2s, background 0.3s; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(13, 71, 161, 0.3);
+        }
+        .action-btn.ready-to-submit {
+            background: linear-gradient(45deg, #1b5e20, #43a047);
+        }
+         .action-btn.ready-to-submit:hover {
+            box-shadow: 0 6px 20px rgba(46, 125, 50, 0.3);
+        }
+
+        .case-study { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid #ddd; width: 100%; box-sizing: border-box; }
+        .case-study h2, .case-study h3 { text-align: center; color: var(--primary-blue); }
+        .financial-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9em; }
+        .financial-table th, .financial-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .financial-table th { background-color: #f2f2f2; }
+        
+        /* Estilos del Modal y Loader */
+        .modal, .loader-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center; flex-direction: column; }
+        .modal-content { background-color: #fefefe; padding: 25px; border-radius: 15px; width: 90%; max-width: 450px; text-align: center; box-shadow: 0 5px 25px rgba(0,0,0,0.2); position: relative; }
+        .modal-content input[type="password"] { width: calc(100% - 30px); padding: 10px 15px; margin: 15px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+        .modal-content button { padding: 12px 25px; font-size: 1em; font-weight: 600; color: #fff; background-color: var(--primary-blue); border: none; border-radius: 8px; cursor: pointer; }
+        #result-image { width: 100%; border: 1px solid #ccc; border-radius: 8px; }
+        .modal-instructions { margin: 15px 0; font-size: 1em; color: #333; line-height: 1.6; }
+        .modal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .close-btn { color: #aaa; position: absolute; top: 10px; right: 20px; font-size: 35px; font-weight: bold; cursor: pointer; }
+        #whatsapp-link { display: inline-block; padding: 12px 25px; background-color: #25D366; color: white; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 1.1em; }
+        .download-btn-student { display: inline-block; padding: 12px 25px; background-color: var(--secondary-blue); color: white; border: none; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 1.1em; cursor: pointer; }
+        .loader-text { color: white; font-size: 1.2rem; margin-top: 15px; }
+        #results-card { position: absolute; left: -9999px; width: 400px; padding: 20px; background: white; border: 2px solid var(--primary-blue); border-radius: 15px; font-family: 'Montserrat', sans-serif; color: #333; }
+        #results-card h2 { color: var(--primary-blue); text-align: center; font-size: 1.5rem; }
+        #results-card p { margin: 8px 0; font-size: 1rem; }
+        #results-card .score { font-size: 2rem; font-weight: 700; color: var(--primary-blue); text-align: center; margin-top: 15px; }
+        
+        /* Estilos Modal del Maestro */
+        #teacher-answers-container .exam-answer-block { margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; padding: 15px; text-align: left; }
+        #teacher-answers-container .exam-answer-header { display: flex; align-items: center; gap: 15px; cursor: pointer; font-size: 1.2em; font-weight: 600; color: var(--text-color-dark); }
+        #teacher-answers-container .exam-answer-content { display: none; margin-top: 15px; padding-left: 20px; border-left: 3px solid var(--primary-blue); }
+        #teacher-answers-container .exam-answer-content ol { padding-left: 20px; }
+        #teacher-answers-container .exam-answer-content li { margin-bottom: 10px; }
+        #teacher-answers-container .correct-answer { color: var(--valid-color); font-weight: bold; }
+        .case-header { font-weight: bold; color: var(--accent-wine); margin-top: 15px; }
+        .download-btn { display: block; margin: 20px auto 10px; padding: 10px 20px; background-color: var(--secondary-blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <section id="hub-section">
+        <div class="hub-container">
+            <img src="https://placehold.co/400x100/0d47a1/ffffff?text=UDAL" alt="Logo UDAL" class="header-logo">
+            <h1 class="hub-title">Portal de Exámenes</h1>
+            <p class="subtitle">Selecciona la materia que deseas presentar.</p>
+            <div class="exam-grid-container">
+                 <div class="exam-card type-3" data-exam="bioetica-v2" data-passwords='["voluntad"]'>
+                    <span>Bioética</span><span class="version-tag">Parcial 2</span>
+                </div>
+                <div class="exam-card type-3" data-exam="economia-derecho" data-passwords='["justicia"]'>
+                     <span>Economía (Derecho)</span><span class="version-tag">Parcial 2</span>
+                </div>
+                <div class="exam-card type-3" data-exam="economia-negocios" data-passwords='["utilidad"]'>
+                     <span>Economía (Negocios)</span><span class="version-tag">Parcial 2</span>
+                </div>
+                 <div class="exam-card type-3" data-exam="teoria_estado-v2" data-passwords='["justicia"]'>
+                     <span>Teoría del Estado</span><span class="version-tag">Parcial 2</span>
+                </div>
+                 <div class="exam-card type-3" data-exam="intro_derecho-v2" data-passwords='["norma"]'>
+                     <span>Intro. al Derecho</span><span class="version-tag">Parcial 2</span>
+                </div>
+                 <div class="exam-card type-3" data-exam="ingles-v2" data-passwords='["grammar"]'>
+                     <span>Inglés</span><span class="version-tag">Parcial 2</span>
+                </div>
+                 <div class="exam-card type-3" data-exam="economia_empresa-v2" data-passwords='["riesgo"]'>
+                     <span>Economía de la Empresa</span><span class="version-tag">Parcial 2</span>
+                </div>
+                 <div class="exam-card type-3" data-exam="derecho_mercantil-v2" data-passwords='["endoso"]'>
+                     <span>Derecho Mercantil</span><span class="version-tag">Parcial 2</span>
+                </div>
+            </div>
+            <button id="teacher-area-btn">Área del Maestro</button>
+        </div>
+    </section>
+
+    <section id="exam-bioetica-v2" class="exam-page"></section>
+    <section id="exam-economia-derecho" class="exam-page"></section>
+    <section id="exam-economia-negocios" class="exam-page"></section>
+    <section id="exam-teoria_estado-v2" class="exam-page"></section>
+    <section id="exam-intro_derecho-v2" class="exam-page"></section>
+    <section id="exam-ingles-v2" class="exam-page"></section>
+    <section id="exam-economia_empresa-v2" class="exam-page"></section>
+    <section id="exam-derecho_mercantil-v2" class="exam-page"></section>
+
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Acceso al Examen</h2>
+            <p>Ingresa la contraseña proporcionada por tu profesor para continuar.</p>
+            <input type="password" id="password-input" placeholder="Contraseña">
+            <button id="password-submit">Acceder</button>
+            <p id="password-error" style="display: none; color: var(--invalid-color);">Contraseña incorrecta.</p>
+        </div>
+    </div>
+    
+    <div id="results-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <img id="result-image" src="" alt="Tarjeta de Calificación">
+            <p class="modal-instructions">
+                <b>Paso 1:</b> Guarda la imagen de tu calificación.<br>
+                <b>Paso 2:</b> Envía tus resultados por WhatsApp y descarga una copia de tu examen con las respuestas.
+            </p>
+            <div class="modal-actions">
+                 <a id="whatsapp-link" href="#" target="_blank">Enviar Resultados</a>
+                 <button id="download-student-copy" class="download-btn-student">Descargar Copia</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="teacher-login-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Área del Maestro</h2>
+            <p>Ingresa la contraseña para continuar.</p>
+            <input type="password" id="teacher-password-input" placeholder="Contraseña">
+            <button id="teacher-password-submit">Ingresar</button>
+            <p id="teacher-password-error" style="display: none; color: var(--invalid-color);">Contraseña incorrecta.</p>
+        </div>
+    </div>
+
+    <div id="teacher-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 80vh; overflow-y: auto;">
+            <span class="close-btn">&times;</span>
+            <h2>Respuestas de Exámenes</h2>
+            <div id="teacher-answers-container">
+            </div>
+        </div>
+    </div>
+
+    <div id="loader" class="loader-overlay"><span class="loader-text">Generando resultados...</span></div>
+    <div id="results-card">
+        <h2>Resultado de Examen</h2>
+        <p><b>Materia:</b> <span id="card-materia"></span></p>
+        <p><b>Nombre:</b> <span id="card-nombre"></span></p>
+        <p><b>Licenciatura:</b> <span id="card-lic"></span></p>
+        <p><b>Grupo:</b> <span id="card-grupo"></span></p>
+        <div class="score">Calificación: <span id="card-score"></span></div>
+        <p><b>Tiempo Empleado:</b> <span id="card-time"></span></p>
+        <p><b>Fecha y Hora:</b> <span id="card-timestamp"></span></p>
+    </div>
+<script>
+    // --- LÓGICA DEL HUB Y NAVEGACIÓN ---
+    const hubSection = document.getElementById('hub-section');
+    const passModal = document.getElementById('password-modal');
+    const passwordInput = document.getElementById('password-input');
+    const passwordSubmit = document.getElementById('password-submit');
+    const passwordError = document.getElementById('password-error');
+    
+    let currentExamId = '';
+    let currentPasswords = [];
+
+    document.querySelectorAll('.exam-card').forEach(card => {
+        card.addEventListener('click', () => {
+            currentExamId = card.dataset.exam;
+            try {
+                currentPasswords = JSON.parse(card.dataset.passwords);
+            } catch (e) {
+                currentPasswords = [];
+            }
+            
+            passwordInput.value = '';
+            passwordError.style.display = 'none';
+            passModal.style.display = 'flex';
+            passwordInput.focus();
+        });
+    });
+
+    passModal.querySelector('.close-btn').onclick = () => { passModal.style.display = 'none'; };
+
+    passwordSubmit.addEventListener('click', () => {
+        const enteredPassword = passwordInput.value.trim().toLowerCase();
+        if (currentPasswords.includes(enteredPassword)) {
+            passModal.style.display = 'none';
+            hubSection.style.display = 'none';
+            const examToShow = document.getElementById(`exam-${currentExamId}`);
+            examToShow.style.display = 'block';
+            if (!examToShow.hasChildNodes()) {
+                initializeExam(examToShow);
+            }
+        } else {
+            passwordError.style.display = 'block';
+            passwordInput.value = '';
+        }
+    });
+
+    passwordInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') passwordSubmit.click(); });
+    window.addEventListener('click', (event) => { if (event.target === passModal) passModal.style.display = 'none'; });
+
+    // --- BASE DE DATOS DE PREGUNTAS ---
+    const examData = {
+        'bioetica-v2': {
+            title: 'Parcial 2: Bioética',
+            totalQuestions: 30,
+            questions: [
+                { type: 'multi', q: 'En "The Cabin in the Woods", los jóvenes son observados y manipulados sin su conocimiento. ¿Qué elemento fundamental del consentimiento informado falta?', v: [true, true, false, true], o: ['Información clara sobre el propósito real del "viaje".', 'La voluntariedad, ya que son drogados y coaccionados.', 'Una firma en un papel, que es lo único que importa.', 'La capacidad de retirarse en cualquier momento.'] },
+                { type: 'multi', q: 'Si un cosmetólogo te dice: "Este tratamiento es 100% seguro y sin riesgos", pero omite mencionar una posible irritación leve, ¿qué requisito del consentimiento informado está fallando?', v: [true, false, true, true], o: ['La descripción completa y veraz de los riesgos.', 'El precio del tratamiento.', 'La descripción de las alternativas.', 'La información debe ser comprensible.'] },
+                { type: 'multi', q: 'En "The Cabin in the Woods", los personajes eligen objetos en el sótano que determinan su destino, sin saberlo. ¿Su "elección" es un acto de voluntad libre?', v: [true, false, true, true], o: ['No, porque hay dolo (intención de engañar) por parte de los operadores.', 'Sí, porque nadie los obligó a tomar los objetos.', 'No, porque la información proporcionada es falsa e incompleta.', 'No, porque su voluntad está viciada por el error.'] },
+                { type: 'multi', q: 'Para que la información del consentimiento sea comprensible, debe ser:', v: [false, true, true, true], o: ['Extremadamente técnica y con terminología médica.', 'Oportuna (dada con tiempo para pensar).', 'Sencilla y clara, sin tecnicismos innecesarios.', 'Veraz y completa.'] },
+                { type: 'multi', q: 'Si una clienta firma un consentimiento bajo la amenaza de que "si no lo haces, publicaré tus fotos del antes", el consentimiento está viciado por:', v: [true, true, false, true], o: ['Violencia.', 'Intimidación.', 'Dolo.', 'Coacción.'] },
+                { type: 'multi', q: 'Un cliente con una discapacidad intelectual severa viene solo a pedir un tratamiento invasivo. ¿Qué elemento de la capacidad para consentir podría estar ausente?', v: [true, true, false, true], o: ['La capacidad de comprender la información.', 'La capacidad de razonar sobre las consecuencias.', 'Tener más de 18 años, que es el único requisito.', 'La capacidad de comunicar su decisión.'] },
+                { type: 'multi', q: '"Marty" en "The Cabin in the Woods" se da cuenta de la manipulación. Si continuara participando a pesar de ello, ¿su consentimiento seguiría siendo inválido?', v: [true, true, false, true], o: ['Sí, porque el contexto general sigue siendo coercitivo.', 'Sí, porque no conoce el propósito final (los Dioses Antiguos).', 'No, porque ahora ya sabe todo y es su decisión.', 'Sí, porque no tiene una alternativa real para escapar.'] },
+                { type: 'multi', q: 'Un cosmetólogo se resbala y sin querer derrama cera caliente sobre la pierna de un cliente. Esto es un:', v: [true, false, true, true], o: ['Hecho jurídico del hombre (involuntario) que genera responsabilidad.', 'Acto jurídico.', 'Hecho jurídico culposo.', 'Hecho fortuito.'] },
+                { type: 'multi', q: '¿Cuál de las siguientes opciones NO es un requisito del consentimiento informado?', v: [true, true, false, true], o: ['Que sea firmado ante notario público.', 'Que sea autenticado por dos testigos.', 'La descripción de los beneficios esperados.', 'Que conste por escrito en un idioma extranjero.'] },
+                { type: 'multi', q: 'Vendes un "tónico milagroso" asegurando que borra arrugas en un día. Un cliente te cree y lo compra. Su consentimiento de compra está viciado por:', v: [true, false, true, true], o: ['Dolo (publicidad engañosa).', 'Mala fe.', 'Error inducido.', 'Lesión.'] },
+                { type: 'multi', q: 'En "The Cabin in the Woods", si los operadores hubieran explicado todo a los jóvenes y les hubieran ofrecido 10 millones de dólares por sacrificarse voluntariamente, el consentimiento podría seguir siendo cuestionable debido a una posible:', v: [true, true, false, true], o: ['Coerción económica (influencia indebida).', 'Falta de una alternativa real y justa.', 'Falta de una descripción del procedimiento.', 'Lesión (aprovecharse de la suma ignorancia o notoria inexperiencia).'] },
+                { type: 'multi', q: 'Para que el objeto de un tratamiento sea válido, debe ser:', v: [true, true, false, true], o: ['Posible física y jurídicamente.', 'Lícito.', 'Costoso.', 'Determinable.'] },
+                { type: 'multi', q: 'Un consentimiento obtenido de una persona en estado de ebriedad avanzado puede ser nulo por falta de:', v: [true, true, false, true], o: ['Capacidad de ejercicio.', 'Voluntad lúcida.', 'Firma del responsable.', 'Comprensión.'] },
+                { type: 'multi', q: 'Si un cliente te pide que le apliques un producto de uso exclusivamente médico que no estás autorizado a usar, el problema con el consentimiento radica en que el objeto es:', v: [true, false, true, true], o: ['Ilícito.', 'Imposible.', 'Ilegal.', 'Contrario a las buenas costumbres.'] },
+                { type: 'multi', q: 'La responsabilidad civil por un acto jurídico en cosmetología (ej. un tratamiento mal aplicado intencionalmente) es generalmente ____ que por un hecho jurídico (un accidente).', v: [false, true, true, true], o: ['Inexistente.', 'Mayor.', 'Más grave.', 'Sancionada con más rigor.'] },
+                { type: 'multi', q: '¿Qué elementos hacen comprensible la información del consentimiento?', v: [true, true, false, true], o: ['Ser oportuna (dada con tiempo).', 'Ser veraz.', 'Usar solamente términos científicos.', 'Ser clara y sencilla.'] },
+                { type: 'multi', q: 'El "sacrificio" en "The Cabin in the Woods" se justifica para un "bien mayor". ¿Qué principios bioéticos válidos se están violando flagrantemente?', v: [true, true, false, true], o: ['Autonomía del individuo.', 'No maleficencia (no hacer daño).', 'Respeto a la vida.', 'Principio de publicidad del tratamiento.'] },
+                { type: 'multi', q: '¿Qué se considera un vicio del consentimiento?', v: [true, true, false, true], o: ['Error.', 'Dolo.', 'El precio justo.', 'Violencia.'] },
+                { type: 'multi', q: 'La capacidad de consentir en cosmetología requiere que la persona sea:', v: [true, true, false, true], o: ['Mayor de edad.', 'Mentalmente competente.', 'El dueño de un perro.', 'Capaz de comprender el tratamiento.'] },
+                { type: 'multi', q: 'Un documento de consentimiento informado bien redactado debe incluir:', v: [true, true, false, true], o: ['Riesgos potenciales.', 'Beneficios esperados.', 'La marca del coche del cosmetólogo.', 'Alternativas al tratamiento.'] },
+                { type: 'single', q: 'Una clienta llega y, sin decir nada, se sienta en la silla de pedicura y mete los pies en el agua. Este acto se considera un:', o: ['Consentimiento explícito.', 'Consentimiento tácito.', 'Vicio del consentimiento.', 'Un hecho jurídico.'], a: 1 },
+                { type: 'single', q: 'Antes de un peeling químico, le pides a tu clienta que lea y firme un documento que detalla el procedimiento, los riesgos y los cuidados posteriores. Esto es un ejemplo de:', o: ['Consentimiento explícito.', 'Consentimiento tácito.', 'Error como vicio del consentimiento.', 'Consentimiento verbal.'], a: 0 },
+                { type: 'single', q: 'Le prometes a una clienta que con un masaje "reducirás su estrés para siempre". ¿Con qué requisito del objeto del consentimiento hay un problema?', o: ['Debe ser lícito.', 'Debe ser determinable.', 'Debe ser posible (física y jurídicamente).', 'Debe ser un objeto real.'], a: 2 },
+                { type: 'single', q: 'Una reacción alérgica impredecible a un producto nuevo, a pesar de haber realizado una prueba de parche y haber informado a la clienta, se considera un:', o: ['Acto jurídico con responsabilidad para el cosmetólogo.', 'Hecho jurídico (caso fortuito) que puede eximir de responsabilidad.', 'Un claro caso de negligencia profesional.', 'Un vicio del consentimiento.'], a: 1 },
+                { type: 'multi', q: 'Un cliente viene para una consulta. ¿Qué acciones demuestran respeto por su autonomía?', v: [true, true, false, true], o: ['Explicar múltiples opciones de tratamiento, no solo la más cara.', 'Escuchar atentamente los objetivos y preocupaciones del cliente.', 'Decidir el mejor tratamiento para el cliente sin pedir su opinión.', 'Aceptar la decisión del cliente de rechazar un tratamiento sin presionarlo.'] },
+                { type: 'single', q: '¿Qué es un acto jurídico en cosmetología?', o: ['Un tropiezo accidental que mancha a un cliente.', 'La firma voluntaria de un contrato de servicios.', 'Una inundación en el local.', 'El nacimiento de un hijo de la empleada.'], a: 1 },
+                { type: 'single', q: 'Que el objeto del tratamiento sea "determinable" significa que:', o: ['Se debe poder especificar qué se va a hacer (ej. "un facial de limpieza profunda").', 'Se debe poder determinar el precio exacto.', 'El cliente debe determinar si le gusta o no.', 'Se debe poder terminar en menos de una hora.'], a: 0 },
+                { type: 'single', q: 'Un menor de 16 años necesita la firma de su tutor para un microblading. Esto se debe a que la ley considera que no tiene plena ____ para consentir.', o: ['Voluntad.', 'Información.', 'Capacidad jurídica de ejercicio.', 'Autonomía.'], a: 2 },
+                { type: 'multi', q: 'El principio de beneficencia (actuar en el mejor interés del cliente) se demuestra mediante:', v: [true, true, false, true], o: ['Recomendar una rutina de productos que realmente ayudará a su piel.', 'Actualizar constantemente los conocimientos para ofrecer las mejores técnicas.', 'Usar un producto más barato y de menor calidad para aumentar las ganancias.', 'Realizar una prueba de parche antes de aplicar una sustancia potencialmente irritante.'] },
+                { type: 'single', q: 'El deber de no revelar la información personal o condiciones de la piel de tus clientes se llama:', o: ['Principio de veracidad.', 'Principio de lealtad.', 'Principio de confidencialidad.', 'Principio de legalidad.'], a: 2 }
+            ]
+        },
+        'economia-derecho': {
+            title: 'Parcial 2: Economía (Derecho)',
+            totalQuestions: 30,
+            questions: [
+                { type: 'single', q: 'El banco de Christine sabe que 1 de cada 500 préstamos como el de la Sra. Ganush termina en un evento catastrófico (como una maldición). Si el banco tiene 20,000 de estos préstamos, ¿cuántos eventos así puede esperar?', o: ['20', '40', '500', '100'], a: 1 },
+                { type: 'single', q: 'El "mercado" de amuletos contra maldiciones tiene una demanda Qd = 150 - P y una oferta Qo = -30 + 2P. ¿Cuál es el precio (P) y la cantidad (Q) de equilibrio?', o: ['P=50, Q=100', 'P=60, Q=90', 'P=70, Q=80', 'P=90, Q=60'], a: 1 },
+                { type: 'single', q: 'Un abogado compra papel por $500. Usa su conocimiento (costo de tiempo y esfuerzo $2000) para redactar un contrato que vende en $5000. El valor agregado por el servicio intelectual es:', o: ['$2500', '$3000', '$4500', '$5000'], a: 2 },
+                { type: 'single', q: 'Una aseguradora sabe que 3 de cada 1000 clientes presentan un reclamo mayor al año. Según la ley de los grandes números, si tienen 200,000 clientes, ¿cuántos reclamos mayores pueden esperar?', o: ['300', '600', '2000', '3000'], a: 1 },
+                { type: 'single', q: 'Ecuaciones de un mercado: QD = 120 - 3P y QO = 20 + 2P. El precio de equilibrio (P) es:', o: ['$15', '$20', '$25', '$30'], a: 1 },
+                { type: 'single', q: 'Usando QD = 120 - 3P y QO = 20 + 2P, la cantidad de equilibrio (Q) es:', o: ['50', '60', '70', '80'], a: 1 },
+                { type: 'single', q: 'Con QD = 120 - 3P y QO = 20 + 2P, si el gobierno impone un precio máximo de $15, ¿qué sucede?', o: ['Excedente de 25 unidades', 'Equilibrio', 'Escasez de 25 unidades', 'Excedente de 50 unidades'], a: 2 },
+                { type: 'single', q: 'Con QD = 120 - 3P y QO = 20 + 2P, si se fija un precio mínimo de $25, ¿qué sucede?', o: ['Escasez de 25 unidades', 'Equilibrio', 'Excedente de 25 unidades', 'Escasez de 45 unidades'], a: 2 },
+                { type: 'single', q: 'La demanda de amparos del Grupo A es 2P=40-Qd y la del Grupo B es 3P=60-Qd. ¿Cuál es la ecuación de la demanda agregada o de mercado (Qd_mercado)?', o: ['Qd = 100 - 5P', 'Qd = 60 - 1.66P', 'Qd = 60 - 2.5P', 'Qd = 50 - P'], a: 2 },
+                { type: 'single', q: 'En el mercado de amuletos (Qd = 150 - P, Qo = -30 + 2P), si el gobierno fija un precio máximo de $50 para que sean más accesibles, ¿qué se producirá en el mercado?', o: ['Un excedente de 30 amuletos', 'Una escasez de 30 amuletos', 'Equilibrio perfecto', 'Una escasez de 20 amuletos'], a: 1 },
+                { type: 'single', q: 'En el mismo mercado de amuletos (Qd = 150 - P, Qo = -30 + 2P), si un vidente acapara el mercado y fija un precio de $80, ¿qué ocurrirá?', o: ['Un excedente de 60 amuletos', 'Una escasez de 60 amuletos', 'Equilibrio perfecto', 'Un excedente de 50 amuletos'], a: 0 },
+                { type: 'single', q: 'La "demanda" de Christine por días con la maldición es Qd = 3 - P (donde P es el número de días). ¿En cuántos días (P) su demanda por seguir maldita se vuelve cero (Qd=0)?', o: ['1 día', '2 días', '3 días', 'La demanda nunca es cero'], a: 2 },
+                { type: 'single', q: 'Una firma legal sabe que el 0.5% de sus casos van a pro-bono (sin costo). Si tienen 4,000 casos al año, ¿cuántos casos pro-bono esperan tener?', o: ['20', '50', '100', '200'], a: 0 },
+                { type: 'single', q: 'La demanda de cometer un tipo de robo es Qd = 800 - 2P, donde P es la pena en meses de cárcel. ¿A qué pena (P) la "demanda" de cometer robos sería cero?', o: ['200 meses', '800 meses', '1600 meses', '400 meses'], a: 3 },
+                { type: 'single', q: 'Usando la misma ecuación (Qd = 800 - 2P), si la pena actual es de 150 meses, ¿cuántos robos se "demandarían"?', o: ['800', '300', '500', '650'], a: 2 },
+                { type: 'single', q: 'La "oferta" de sentencias injustas por parte de jueces corruptos es Qo = -20 + 4P, donde P es el soborno en miles de pesos. ¿A partir de qué monto de soborno (P) estarían dispuestos a empezar a "ofertar" sentencias?', o: ['$1,000', '$4,000', '$5,000', '$20,000'], a: 2 },
+                { type: 'single', q: 'La demanda de actos de corrupción es Qd = 1000 - 2P. La oferta es Qo = 100 + 1P, donde P es el monto del soborno. ¿Cuál es el precio de equilibrio de la corrupción?', o: ['P = 100', 'P = 200', 'P = 300', 'P = 450'], a: 2 },
+                { type: 'single', q: 'En el mercado de corrupción (Qd=1000-2P, Qo=100+1P), ¿cuántos actos de corrupción se realizarían en el equilibrio?', o: ['100', '300', '400', '700'], a: 2 },
+                { type: 'single', q: 'En una ciudad, 1 de cada 500 Testamentos es impugnado exitosamente. Según la Ley de los Grandes Números, si se procesan 100,000 testamentos, ¿cuántas impugnaciones exitosas se esperan?', o: ['200', '500', '1000', '20'], a: 0 },
+                { type: 'single', q: 'La demanda del despacho A por un software legal es Qd=50-P. La del despacho B es Qd=30-P. La oferta del software es Qo=10+P. ¿Cuál es la cantidad de equilibrio del mercado total?', o: ['Q = 30', 'Q = 35', 'Q = 40', 'Q = 45'], a: 3 },
+                { type: 'single', q: 'El "mercado" de evasión fiscal tiene una demanda Qd = 5000 - 10P (donde P es la multa). ¿A qué nivel de multa (P) se desincentivaría por completo la evasión (Qd=0)?', o: ['P = 100', 'P = 500', 'P = 1000', 'P = 50'], a: 1 },
+                { type: 'single', q: 'Un despacho de abogados tiene costos fijos de $20,000. El costo variable por caso es de $1,000 y cobran $3,000 por caso. ¿Cuántos casos necesitan para alcanzar el punto de equilibrio?', o: ['5 casos', '10 casos', '15 casos', '20 casos'], a: 1 },
+                { type: 'single', q: 'La "oferta" de plazas para jueces es fija en 50 (Qo=50). La demanda es Qd = 110 - 2P (P es el salario en miles). ¿Qué salario (P) equilibra este mercado?', o: ['P = 20', 'P = 30', 'P = 40', 'P = 55'], a: 1 },
+                { type: 'single', q: 'En una población carcelaria de 50,000 reos, la probabilidad de reincidencia es del 15%. Según la Ley de los Grandes Números, ¿cuántos reos se espera que reincidan?', o: ['5,000', '7,500', '1,500', '15,000'], a: 1 },
+                { type: 'single', q: 'La demanda de divorcios es Qd = 300 - 20P (P en miles). ¿Cuántas demandas habría si el costo (P) fuera de $5 mil?', o: ['100', '150', '200', '250'], a: 2 },
+                { type: 'single', q: 'Si los servicios de un mediador (bien sustituto de un juicio) bajan de precio, ¿qué pasará con la demanda de juicios?', o: ['Aumentará', 'Disminuirá', 'No cambia', 'La oferta de juicios aumentará'], a: 1 },
+                { type: 'single', q: 'La demanda de la moneda "Libertad" de "Drag me to Hell" es Qd = 40 - P y la oferta es Qo = 10 + 2P. ¿Cuál es el precio de equilibrio de la moneda?', o: ['$5', '$10', '$15', '$20'], a: 1 },
+                { type: 'single', q: 'Usando las ecuaciones de la moneda "Libertad" (Qd = 40 - P y Qo = 10 + 2P), ¿cuántas monedas se intercambian en el punto de equilibrio?', o: ['20', '25', '30', '35'], a: 2 },
+                { type: 'single', q: 'El banco de "Drag me to Hell" ofrece préstamos. La oferta es Qo = 50 + 5P y la demanda es Qd = 200 - 10P (P es la tasa de interés). ¿Cuál es la tasa de interés de equilibrio?', o: ['P = 5', 'P = 10', 'P = 15', 'P = 20'], a: 1 },
+                { type: 'single', q: 'El vidente Rham Jas sabe que sus rituales tienen una tasa de éxito del 5%. Si a lo largo de su vida ha atendido 800 casos como el de Christine, ¿cuántos casos exitosos esperaba tener?', o: ['5', '80', '40', '50'], a: 2 }
+            ]
+        },
+        'economia-negocios': {
+            title: 'Parcial 2: Economía (Negocios)',
+            totalQuestions: 30,
+            questions: [
+                { type: 'single', q: 'Una impresora en una oficina es un bien ____, mientras que la reputación de la marca es un bien ____.', o: ['De capital / Intangible', 'De consumo / Tangible', 'Libre / Económico', 'Final / Intermedio'], a: 0 },
+                { type: 'single', q: 'Una cafetería compra granos de café verde a $100. Tostarlos y molerlos cuesta $40. El empaque cuesta $10. Vende la bolsa de café en $250. ¿Cuál es el valor agregado total?', o: ['$100', '$150', '$250', '$50'], a: 1 },
+                { type: 'single', q: 'Una fábrica sabe que el 1.5% de sus productos salen con defectos. Según la Ley de los Grandes Números, si producen 200,000 unidades, ¿cuántos defectos pueden esperar?', o: ['1,500', '3,000', '2,000', '300'], a: 1 },
+                { type: 'single', q: 'Ecuaciones: QD = 200 - 5P y QO = -10 + 5P. El precio de equilibrio (P) es:', o: ['$18', '$20', '$21', '$25'], a: 2 },
+                { type: 'single', q: 'Usando QD = 200 - 5P y QO = -10 + 5P, la cantidad de equilibrio (Q) es:', o: ['90', '95', '100', '105'], a: 3 },
+                { type: 'single', q: 'Con QD = 200 - 5P y QO = -10 + 5P, si el gobierno impone un precio máximo de $15, ¿qué sucede?', o: ['Excedente de 60 unidades', 'Equilibrio', 'Escasez de 60 unidades', 'Escasez de 125 unidades'], a: 2 },
+                { type: 'single', q: 'Con QD = 200 - 5P y QO = -10 + 5P, si se fija un precio mínimo de $25, ¿qué sucede?', o: ['Escasez de 40 unidades', 'Equilibrio', 'Excedente de 40 unidades', 'Excedente de 75 unidades'], a: 2 },
+                { type: 'single', q: 'La demanda de la empresa A es 5P=100-Qd y la de la empresa B es 10P=300-2Qd. ¿Cuál es la ecuación de la demanda agregada o de mercado (Qd_mercado)?', o: ['Qd = 170 - 7P', 'Qd = 400 - 15P', 'Qd = 250 - 10P', 'Qd = 200 - 8P'], a: 0 },
+                { type: 'single', q: 'Si el precio de la leche (bien complementario de los cereales) sube, ¿qué le pasará a la demanda de cereales?', o: ['Aumentará', 'Disminuirá', 'No cambiará', 'La oferta de cereales aumentará'], a: 1 },
+                { type: 'single', q: 'Un emprendedor tiene costos fijos mensuales de $5,000. Cada producto le cuesta $10 (costo variable) y lo vende a $30. ¿Cuántos productos necesita vender para alcanzar el punto de equilibrio?', o: ['100', '167', '200', '250'], a: 3 },
+                { type: 'single', q: 'La demanda de importaciones de un país aumenta cuando:', o: ['La moneda nacional se aprecia (se hace más fuerte).', 'La moneda nacional se deprecia.', 'El gobierno prohíbe las importaciones.', 'Los precios mundiales suben.'], a: 0 },
+                { type: 'single', q: 'Una empresa automotriz en México importa motores de Alemania. Si el Euro se aprecia frente al peso, el costo de producción para esta empresa:', o: ['Disminuirá', 'Aumentará', 'No cambiará', 'Se volverá cero'], a: 1 },
+                { type: 'single', q: 'Una empresa sabe que 1 de cada 800 envíos internacionales se pierde. Si realizan 400,000 envíos al año, ¿cuántas pérdidas esperan?', o: ['50', '200', '500', '800'], a: 2 },
+                { type: 'single', q: 'Si el precio del acero (materia prima) sube, la curva de oferta de automóviles se desplazará a la:', o: ['Derecha (aumenta la oferta)', 'Izquierda (disminuye la oferta)', 'No se moverá', 'La curva de demanda se moverá'], a: 1 },
+                { type: 'single', q: 'Si Netflix (un bien sustituto del cine) baja sus precios, la demanda de boletos de cine...', o: ['Aumentará', 'Disminuirá', 'No se verá afectada', 'La oferta de cine aumentará'], a: 1 },
+                { type: 'single', q: 'La demanda de un nuevo smartphone es Qd = 10,000 - 20P. ¿A qué precio (P) nadie demandaría el teléfono (Qd=0)?', o: ['P = $200', 'P = $1000', 'P = $500', 'P = $2000'], a: 2 },
+                { type: 'single', q: 'La oferta de un artesano es Qo = -10 + 2P. ¿A qué precio mínimo (P) está dispuesto a empezar a vender sus productos (Qo >= 0)?', o: ['P = $2', 'P = $10', 'P = $20', 'P = $5'], a: 3 },
+                { type: 'single', q: 'En un mercado con 10,000,000 de usuarios de smartphones, se estima que el 0.01% de los teléfonos fallarán catastróficamente. ¿Cuántos fallos se esperan?', o: ['100', '1,000', '10,000', '10'], a: 1 },
+                { type: 'single', q: 'La demanda de Tesla en México es Qd(M)=500-P y en EE.UU. es Qd(E)=2000-P. La oferta total es Qo= -100 + 2P. ¿Cuál es la cantidad de equilibrio en el mercado agregado?', o: ['Q = 1300', 'Q = 1400', 'Q = 1500', 'Q = 1600'], a: 2 },
+                { type: 'single', q: 'Un tratado que elimina los aranceles entre México y Japón probablemente...', o: ['Aumentará el comercio bilateral', 'Disminuirá el comercio bilateral', 'No tendrá efecto', 'Hará el comercio ilegal'], a: 0 },
+                { type: 'single', q: 'En "Late Night with the Devil", el especial de TV costó $50,000 (costos fijos). La cadena gana $10 por cada 1,000 espectadores. ¿Cuántos espectadores se necesitan para alcanzar el punto de equilibrio?', o: ['1,000,000', '5,000,000', '10,000,000', '500,000'], a: 1 },
+                { type: 'single', q: 'A Jack Delroy le ofrecieron $100,000 por otro show, pero prefirió hacer su especial que le generó $80,000. ¿Cuál fue el costo de oportunidad de su decisión?', o: ['$20,000', '$80,000', '$100,000', '$180,000'], a: 2 },
+                { type: 'single', q: 'El show tiene 3M de espectadores. El psíquico Christou añade 500,000. El escéptico Carmichael añade 200,000 más. ¿Cuál es el beneficio marginal (en espectadores) de añadir a Carmichael?', o: ['200,000', '700,000', '3,200,000', '3,700,000'], a: 0 },
+                { type: 'single', q: 'Si un aumento del 10% en el "factor miedo" del show causa un aumento del 30% en la audiencia, la demanda del show se considera:', o: ['Inelástica', 'Elástica', 'Unitaria', 'Perfectamente inelástica'], a: 1 },
+                { type: 'single', q: 'Christou cobra $5,000, la parapsicóloga June cobra $3,000 y el escéptico Carmichael aparece gratis. ¿Cuál es el costo variable total de estos tres invitados?', o: ['$3,000', '$5,000', '$8,000', 'Es cero'], a: 2 },
+                { type: 'single', q: 'Hay un 10% de probabilidad de que el segmento de la posesión cause un escándalo que cueste al canal $1,000,000. ¿Cuál es la pérdida monetaria esperada de este riesgo?', o: ['$10,000', '$1,000,000', '$900,000', '$100,000'], a: 3 },
+                { type: 'single', q: 'Los ingresos por publicidad del show son de $150,000. Los costos totales (fijos y variables) son de $70,000. ¿Cuál es la ganancia del show?', o: ['$70,000', '$220,000', '$150,000', '$80,000'], a: 3 },
+                { type: 'single', q: 'En la noche de Halloween hay 10 millones de televidentes en total. El show de Jack Delroy es visto por 4 millones. ¿Cuál es su cuota de mercado (market share)?', o: ['10%', '25%', '40%', '50%'], a: 2 },
+                { type: 'single', q: 'La grabación en bruto del show es la materia prima. El proceso de edición y post-producción que lo convierte en un producto final es un ejemplo de:', o: ['Costo hundido', 'Valor agregado', 'Economía de escala', 'Demanda derivada'], a: 1 },
+                { type: 'single', q: 'El dinero que el canal ya invirtió en la producción del show y no puede recuperar, incluso si lo cancelan a medio camino, se llama:', o: ['Costo de oportunidad', 'Costo variable', 'Costo hundido', 'Costo marginal'], a: 2 }
+            ]
+        },
+        'teoria_estado-v2': {
+            title: 'Parcial 2: Teoría del Estado',
+            totalQuestions: 30,
+            questions: [
+                { type: 'single', q: 'Si un juez otorga la custodia de un hijo al padre que tiene mejores condiciones para cuidarlo, aunque la madre también lo quiera, está aplicando justicia como:', o: ['Igualdad (dar a todos lo mismo)', 'Proporcionalidad (según méritos o necesidades)', 'Equidad (ajustar la ley al caso concreto)', 'Legalidad (aplicar la ley estrictamente)'], a: 2 },
+                { type: 'single', q: 'El principio que establece que tanto los ciudadanos como el gobierno deben someterse a la ley se conoce como:', o: ['Estado de Derecho', 'Iusnaturalismo', 'Bien Común', 'Soberanía'], a: 0 },
+                { type: 'single', q: 'La creencia de que existen derechos universales inherentes al ser humano, superiores a cualquier ley escrita por el gobierno, corresponde al:', o: ['Iuspositivismo', 'Realismo Jurídico', 'Iusnaturalismo', 'Estado de Excepción'], a: 2 },
+                { type: 'single', q: 'La idea de que el único derecho válido es el que está escrito en las leyes creadas por el Estado, sin importar si es "justo" o no, es la base del:', o: ['Iuspositivismo', 'Iusnaturalismo', 'Derecho Consuetudinario', 'Bien Común'], a: 0 },
+                { type: 'single', q: 'Cuando el Estado construye un hospital en lugar de un parque de diversiones, está ponderando el ____ sobre el interés individual de la diversión.', o: ['Orden Público', 'Bien Común', 'Paz Social', 'Estado de Derecho'], a: 1 },
+                { type: 'single', q: '¿Cuál es la diferencia principal entre "legalidad" y "legitimidad"?', o: ['Son sinónimos.', 'Legalidad es cumplir la ley; Legitimidad es la aceptación y justificación social de esa ley o gobierno.', 'Legalidad es para los ciudadanos; Legitimidad para el gobierno.', 'La legalidad es justa, la legitimidad no siempre.'], a: 1 },
+                { type: 'single', q: 'La existencia de semáforos y reglas de tránsito representa el concepto de orden como:', o: ['Mantenimiento del status quo.', 'Ausencia de caos y presupuesto para cumplir metas (llegar al trabajo).', 'Orden público para reprimir.', 'Ausencia de violencia.'], a: 1 },
+                { type: 'single', q: 'La función del Ejército y la Marina de proteger el territorio nacional de invasiones extranjeras es un ejemplo del fin del Estado de:', o: ['Administrar justicia.', 'Garantizar los derechos humanos.', 'Mantener la soberanía y la seguridad.', 'Fomentar la economía.'], a: 2 },
+                { type: 'single', q: 'La parte de la Constitución que establece los derechos fundamentales de las personas se conoce como:', o: ['Parte Orgánica', 'Parte Dogmática', 'Parte Legislativa', 'Preámbulo'], a: 1 },
+                { type: 'single', q: 'La parte de la Constitución que organiza la estructura y funcionamiento de los poderes del Estado (Ejecutivo, Legislativo, Judicial) se llama:', o: ['Parte Dogmática', 'Parte Orgánica', 'Parte Federal', 'Declaración de Derechos'], a: 1 },
+                { type: 'single', q: 'El artículo 14 de la Constitución establece que a nadie se le puede aplicar una ley "hacia atrás" en su perjuicio. Este es el principio de:', o: ['Legalidad', 'Irretroactividad de la ley', 'Presunción de inocencia', 'Debido proceso'], a: 1 },
+                { type: 'single', q: 'La garantía de que nadie puede ser molestado en su persona o domicilio sin un mandamiento escrito de una autoridad competente, se encuentra en el artículo:', o: ['1°', '14', '16', '20'], a: 2 },
+                { type: 'single', q: 'Si dos personas resuelven un conflicto mediante un mediador que facilita la comunicación pero no impone una solución, están usando la:', o: ['Autotutela', 'Heterocomposición', 'Autocomposición', 'Vía judicial'], a: 2 },
+                { type: 'single', q: 'Cuando un juez (un tercero) resuelve una disputa y dicta una sentencia obligatoria para las partes, el método de solución es la:', o: ['Autotutela', 'Heterocomposición', 'Autocomposición', 'Negociación'], a: 1 },
+                { type: 'single', q: '¿Cuál de las siguientes es una función principal de las fuerzas policiales en un Estado de Derecho?', o: ['Defender las fronteras de ataques externos.', 'Prevenir el delito y mantener el orden público.', 'Crear las leyes penales.', 'Juzgar a los criminales.'], a: 1 },
+                { type: 'single', q: 'La creación de la ONU después de la Segunda Guerra Mundial buscaba principalmente:', o: ['Fomentar la paz y evitar futuras guerras a través de la diplomacia y el derecho internacional.', 'Crear un gobierno mundial.', 'Establecer una moneda única.', 'Controlar la economía de los países.'], a: 0 },
+                { type: 'single', q: 'La afirmación "El Estado no puede existir sin un conjunto de normas (Derecho) que lo estructuren, y el Derecho necesita del poder del Estado para ser eficaz" describe una relación:', o: ['De superioridad del Estado sobre el Derecho.', 'De superioridad del Derecho sobre el Estado.', 'Inseparable y de interdependencia.', 'Inexistente.'], a: 2 },
+                { type: 'single', q: 'Los derechos humanos son considerados:', o: ['Un regalo del Estado a sus ciudadanos.', 'Derechos exclusivos para ciertas nacionalidades.', 'Inherentes a todos los seres humanos, sin distinción.', 'Normas que solo aplican en caso de guerra.'], a: 2 },
+                { type: 'single', q: 'El Juicio de Amparo en México es un mecanismo para:', o: ['Apelar una multa de tránsito.', 'Proteger a los ciudadanos contra actos de autoridad que violen sus derechos humanos.', 'Resolver disputas entre vecinos.', 'Crear nuevas leyes.'], a: 1 },
+                { type: 'single', q: 'La prohibición de la tortura y las penas como la mutilación se basa en el principio de que estas son:', o: ['Irretroactivas.', 'Inhumanas, infamantes o degradantes.', 'Ilegítimas.', 'Ilegales solo si se aplican a inocentes.'], a: 1 },
+                { type: 'single', q: 'En la película "Circle", el grupo crea su propia regla de "votar" para eliminar a alguien. Esto es un ejemplo de un ____ creado por una comunidad.', o: ['Estado de Derecho', 'Orden jurídico primitivo', 'Tratado internacional', 'Bien común'], a: 1 },
+                { type: 'single', q: 'La regla no escrita que surge al principio en "Circle" de "no votar por los niños" refleja una norma de tipo:', o: ['Iuspositivista (está en una ley)', 'Iusnaturalista (protección inherente al vulnerable)', 'Realista (es lo que conviene)', 'Legal (fue aprobada por un congreso)'], a: 1 },
+                { type: 'single', q: 'Cuando en "Circle" un individuo argumenta que debe salvarse porque es "más útil para la sociedad" que otro, está apelando a un criterio de justicia como:', o: ['Igualdad', 'Proporcionalidad (basada en mérito o utilidad)', 'Equidad', 'Legalidad'], a: 1 },
+                { type: 'single', q: 'El sistema de votación en "Circle" es ____ porque sigue las reglas que ellos mismos establecieron, pero es ____ porque la mayoría de la gente no lo aceptaría como un sistema justo en la vida real.', o: ['Legítimo / Legal', 'Ilegítimo / Ilegal', 'Legal / Ilegítimo', 'Justo / Injusto'], a: 2 },
+                { type: 'single', q: 'La situación en "Circle" donde la vida de un individuo se sacrifica por el supuesto bien del "grupo que sobrevive" es un conflicto extremo entre:', o: ['El interés individual y el interés colectivo.', 'El iusnaturalismo y el iuspositivismo.', 'El orden público y la paz social.', 'La legalidad y la justicia.'], a: 0 },
+                { type: 'single', q: 'En "Circle", ¿existe un "Estado de Derecho"?', o: ['Sí, porque hay reglas que todos deben seguir.', 'No, porque no hay separación de poderes ni protección de derechos fundamentales.', 'Sí, porque hay un gobierno (el grupo).', 'No, porque no tienen territorio.'], a: 1 },
+                { type: 'single', q: 'La acción de un participante de mentir sobre su profesión para evitar ser votado, dentro del juego de "Circle", es un acto:', o: ['Lícito (no hay regla que lo prohíba)', 'Ilícito (va contra las reglas del juego)', 'Ilegal (va contra la ley del país)', 'Legítimo (todos lo aceptan)'], a: 0 },
+                { type: 'single', q: 'El acuerdo final entre los dos últimos sobrevivientes en "Circle" es un ejemplo de ____ para resolver el conflicto.', o: ['Autotutela (uso de la fuerza)', 'Heterocomposición (un tercero decide)', 'Autocomposición (acuerdo entre las partes)', 'Proceso judicial'], a: 2 },
+                { type: 'single', q: 'La máquina y las reglas de "Circle" funcionan como la ____ de ese micro-Estado, estableciendo la estructura de poder.', o: ['Parte Dogmática de la Constitución', 'Parte Orgánica de la Constitución', 'Declaración de Derechos Humanos', 'Policía'], a: 1 },
+                { type: 'single', q: 'El hecho de que cada persona en "Circle" tenga un voto y solo un voto, sin importar su edad, raza o género, es una aplicación del principio de justicia como:', o: ['Igualdad', 'Equidad', 'Proporcionalidad', 'Legalidad'], a: 0 }
+            ]
+        },
+        'derecho_mercantil-v2': {
+            title: 'Parcial 2: Derecho Mercantil',
+            totalQuestions: 20,
+            questions: [
+                { type: 'single', q: 'Título de crédito que contiene una promesa incondicional de pago de una suma de dinero, firmado por el suscriptor.', o: ['Cheque', 'Pagaré', 'Letra de Cambio', 'Acción'], a: 1 },
+                { type: 'single', q: '¿Quién es el "girador" en un cheque?', o: ['Quien cobra el cheque.', 'El banco que paga.', 'Quien emite/firma el cheque y ordena el pago.', 'Quien endosa el cheque.'], a: 2 },
+                { type: 'single', q: 'La firma de una persona en un título de crédito para garantizar el pago de la deuda se conoce como:', o: ['Endoso', 'Protesto', 'Aceptación', 'Aval'], a: 3 },
+                { type: 'single', q: 'El acto de transferir la propiedad y los derechos de un título de crédito a otra persona, mediante una firma en el reverso, se llama:', o: ['Aval', 'Endoso', 'Aceptación', 'Suscripción'], a: 1 },
+                { type: 'single', q: 'Si firmas el reverso de un pagaré y se lo entregas a otra persona sin especificar nada más, has realizado un endoso en:', o: ['Procuración', 'Garantía', 'Propiedad', 'Blanco'], a: 3 },
+                { type: 'single', q: 'Principio que establece que el derecho consignado en el título es exactamente el que está escrito en él, ni más ni menos.', o: ['Incorporación', 'Autonomía', 'Literalidad', 'Legitimación'], a: 2 },
+                { type: 'single', q: 'Principio que establece que el derecho está unido al documento físico, y para ejercerlo se necesita poseer el título.', o: ['Incorporación', 'Autonomía', 'Literalidad', 'Legitimación'], a: 0 },
+                { type: 'single', q: 'El acto formal, levantado por un fedatario público, para hacer constar la falta de aceptación o pago de un título de crédito se llama:', o: ['Aval', 'Endoso', 'Protesto', 'Demanda'], a: 2 },
+                { type: 'single', q: 'En una Letra de Cambio, ¿quién es el "girado"?', o: ['La persona que emite la letra.', 'La persona a quien se le ordena pagar (quien debe aceptar).', 'La persona que recibirá el pago (beneficiario).', 'El avalista.'], a: 1 },
+                { type: 'single', q: '¿Qué título de crédito representa una parte alícuota del capital social de una Sociedad Anónima?', o: ['Pagaré', 'Bono de Prenda', 'Obligación', 'Acción'], a: 3 },
+                { type: 'single', q: 'En "It Follows", la maldición pasa de una persona a otra. Si la maldición fuera una deuda en un pagaré, el acto de pasarla sería un:', o: ['Aval', 'Endoso en propiedad', 'Protesto', 'Pago'], a: 1 },
+                { type: 'single', q: 'La "entidad" que persigue al deudor en "It Follows" siempre es desconocida para el nuevo "poseedor" de la maldición. Esto se asemeja al principio de ____ de los títulos de crédito, donde cada nuevo poseedor adquiere un derecho nuevo y propio.', o: ['Literalidad', 'Incorporación', 'Autonomía', 'Legitimación'], a: 2 },
+                { type: 'single', q: 'El requisito de que el "portador" anterior te muestre físicamente a la entidad antes de que la maldición pase, es una analogía del principio de:', o: ['Incorporación (se necesita el "cuerpo" del título para transmitir el derecho).', 'Literalidad.', 'Abstracción.', 'Autonomía.'], a: 0 },
+                { type: 'single', q: 'En "It Follows", la única regla escrita es "pásala o muere". Esto se asemeja al principio de ____, donde los términos exactos del título son los que obligan a las partes.', o: ['Autonomía', 'Circulación', 'Literalidad', 'Legitimación'], a: 2 },
+                { type: 'single', q: 'Si una persona en "It Follows" se ofreciera a ser el "siguiente en la línea" si el deudor principal no puede pasar la maldición, actuaría como un:', o: ['Girador', 'Beneficiario', 'Endosatario', 'Avalista'], a: 3 },
+                { type: 'single', q: 'La persona que tiene la maldición en "It Follows" es la única que puede ver a la entidad. Esto es similar a la ____, que es la facultad del tenedor del título para exigir el pago.', o: ['Aceptación', 'Suscripción', 'Legitimación', 'Incorporación'], a: 2 },
+                { type: 'single', q: 'Si se escribiera en un papel "Yo (Jay) le debo la maldición a Paul", la firma de Jay sería la del ____ en un pagaré.', o: ['Beneficiario', 'Suscriptor (Deudor)', 'Aval', 'Girado'], a: 1 },
+                { type: 'single', q: 'En "It Follows", no importa por qué se originó la deuda/maldición original. Solo importa que existe y se debe pasar. Esto refleja la característica de ____ de los títulos de crédito.', o: ['Literalidad', 'Abstracción', 'Formalidad', 'Legitimación'], a: 1 },
+                { type: 'single', q: 'Si Hugh (quien le pasa la maldición a Jay) firmara el "título" para garantizar que si Jay no puede pasarlo, él responderá, su firma sería un:', o: ['Endoso', 'Aval', 'Protesto', 'Cheque'], a: 1 },
+                { type: 'single', q: 'La necesidad de tener un contacto físico para "endosar" la maldición en "It Follows" es una representación extrema del requisito de ____ del título de crédito.', o: ['Entrega o tradición del documento', 'Protesto notarial', 'Aceptación bancaria', 'Literalidad'], a: 0 }
+            ]
+        },
+        'intro_derecho-v2': {
+            title: 'Parcial 2: Intro. al Derecho',
+            totalQuestions: 23,
+            questions: [
+                { type: 'single', q: 'Christine tiene dos opciones legales: A) demandar al banco (costo $5,000, 20% prob. de ganar $30,000) o B) un acuerdo por $2,000 (costo $1,000). ¿Cuál es el valor monetario esperado de demandar (opción A)?', o: ['$6,000', '$1,000', '$30,000', '$5,000'], a: 1 },
+                { type: 'single', q: 'El préstamo de la Sra. Ganush era de $1,500 con un 5% de interés simple mensual. Después de 3 meses sin pagar, ¿cuánto debe en total (capital + intereses)?', o: ['$1,575', '$1,650', '$1,725', '$2,250'], a: 2 },
+                { type: 'single', q: 'Disciplina jurídica que protege a los grupos socialmente vulnerables, como los trabajadores y campesinos.', o: ['Derecho Público', 'Derecho Privado', 'Derecho Social', 'Derecho Administrativo'], a: 2 },
+                { type: 'single', q: 'El Derecho Penal, que establece los delitos y las penas, es una rama del:', o: ['Derecho Privado', 'Derecho Social', 'Derecho Público', 'Derecho Laboral'], a: 2 },
+                { type: 'single', q: 'El fin del derecho que busca "dar a cada quien lo suyo" se conoce como:', o: ['Bien Común', 'Seguridad Jurídica', 'Justicia', 'Paz Social'], a: 2 },
+                { type: 'single', q: 'Cuando una ley se ajusta para resolver un caso particular de una manera más justa que la aplicación estricta de la norma, se habla de justicia como:', o: ['Igualdad', 'Equidad', 'Proporcionalidad', 'Legalidad'], a: 1 },
+                { type: 'single', q: 'El concepto que implica que todos, gobernantes y gobernados, deben obedecer la ley se llama:', o: ['Estado de Derecho', 'Orden Público', 'Paz Social', 'Bien Común'], a: 0 },
+                { type: 'single', q: 'Si una persona actúa para repeler una agresión real, actual e inminente en su contra, sin derecho, está actuando en:', o: ['Estado de necesidad', 'Cumplimiento de un deber', 'Legítima defensa', 'Autotutela'], a: 2 },
+                { type: 'single', q: 'Todo aquello que la ley no prohíbe, se considera:', o: ['Ilícito', 'Ilegal', 'Lícito y permitido', 'Legítimo'], a: 2 },
+                { type: 'single', q: 'Christine gasta $10,000 para una sesión y restaurar su "paz personal". Si ella valora su paz en $50,000, ¿cuál es el "beneficio neto" que busca con esa acción?', o: ['$10,000', '$60,000', '$50,000', '$40,000'], a: 3 },
+                { type: 'single', q: 'El jefe de Christine le da a elegir: negar la prórroga (90% de probabilidad de una promoción valuada en $20,000) o concederla (0% de probabilidad). ¿Cuál es el valor esperado de negar la prórroga?', o: ['$18,000', '$20,000', '$2,000', '$9,000'], a: 0 },
+                { type: 'single', q: 'La maldición le causará a Christine un "daño" estimado de $500,000. Si puede evitarlo con un sacrificio que le cuesta $10,000, ¿cuál es el "daño neto" que evita al hacer el sacrificio?', o: ['$10,000', '$500,000', '$510,000', '$490,000'], a: 3 },
+                { type: 'single', q: 'Christine intenta desesperadamente "pasar" la maldición a otra persona. Esta es una forma de ____, donde intenta hacerse justicia por su propia mano.', o: ['Heterocomposición', 'Autocomposición', 'Autotutela', 'Proceso legal'], a: 2 },
+                { type: 'single', q: 'La visita de Christine a un médium para resolver su problema es una forma de buscar una solución fuera del sistema legal del Estado, recurriendo a un "orden" diferente. Este tipo de solución se asemeja a la:', o: ['Jurisdicción judicial', 'Autocomposición con un mediador', 'Justicia divina o sobrenatural', 'Legítima defensa'], a: 1 },
+                { type: 'single', q: 'El banco, como institución financiera, está regulado por el Derecho ____, una rama del Derecho Público.', o: ['Fiscal', 'Administrativo', 'Financiero', 'Civil'], a: 2 },
+                { type: 'single', q: 'El objetivo final de Christine es librarse de la maldición y volver a su vida normal, buscando alcanzar la ____ que el conflicto le ha quitado.', o: ['Justicia', 'Legalidad', 'Paz Social (personal)', 'Seguridad Jurídica'], a: 2 },
+                { type: 'single', q: 'La Sra. Ganush sentía que el banco no le estaba dando un trato justo. Su reclamo se basaba en un sentido de justicia como:', o: ['Igualdad', 'Legalidad estricta', 'Equidad', 'Bien común'], a: 2 },
+                { type: 'single', q: 'Si Christine hubiera demandado al banco por acoso laboral por parte de su colega, el caso se vería en el Derecho ____, una rama del Derecho Social.', o: ['Mercantil', 'Laboral', 'Civil', 'Penal'], a: 1 },
+                { type: 'single', q: 'El acto de la Sra. Ganush de atacar a Christine en el coche podría ser considerado un delito, regulado por el Derecho:', o: ['Civil', 'Mercantil', 'Administrativo', 'Penal'], a: 3 },
+                { type: 'single', q: 'El contrato de préstamo hipotecario es la fuente de la relación jurídica entre la Sra. Ganush y el banco, y pertenece al Derecho:', o: ['Privado', 'Público', 'Social', 'Fiscal'], a: 0 },
+                { type: 'single', q: 'En "Rebelión en la Granja", la primera norma "Todo lo que camina sobre dos pies es un enemigo" es un ejemplo de una ley que crea una distinción y establece un:', o: ['Orden jurídico', 'Bien común', 'Estado de Derecho', 'Derecho a la igualdad'], a: 0 },
+                { type: 'single', q: 'Cuando los cerdos alteran el mandamiento "Ningún animal dormirá en una cama" añadiendo "con sábanas", están manipulando la ____ de la norma.', o: ['Legitimidad', 'Legalidad', 'Literalidad', 'Equidad'], a: 2 },
+                { type: 'single', q: 'El costo legal para la Sra. Ganush de pelear el desalojo es $800, con un 30% de éxito. Si pierde, igual debe pagar $500 de mudanza. ¿Cuál es el costo esperado si pelea legalmente?', o: ['$500', '$800', '$1150', '$1300'], a: 2 },
+            ]
+        },
+        'ingles-v2': {
+            title: 'Parcial 2: Inglés Cosmetológico',
+            totalQuestions: 20,
+            questions: [
+                { type: 'single', q: 'Choose the correct verb for the definition: "To remove hair using tweezers".', o: ['To wax', 'To pluck', 'To trim', 'To curl'], a: 1 },
+                { type: 'single', q: 'Complete the sentence: "For your next session, I ______ a microneedling device."', o: ['used', 'use', 'will use', 'am using'], a: 2 },
+                { type: 'single', q: 'In the phrase "A deeply hydrating mask", what type of word is "deeply"?', o: ['Adjective', 'Noun', 'Verb', 'Adverb of Degree'], a: 3 },
+                { type: 'single', q: 'Which word is a noun for a tool? "The cosmetologist uses a ______ to see the skin better."', o: ['To examine', 'Magnifying Lamp', 'Analyze', 'Thoroughly'], a: 1 },
+                { type: 'single', q: 'Complete the sentence: "This instrument gently ______ the outermost layer of the skin."', o: ['exfoliate', 'exfoliated', 'exfoliates', 'is exfoliating'], a: 2 },
+                { type: 'single', q: 'Which adjective means "no graso"?', o: ['Oily', 'Greasy', 'Non-greasy', 'Brittle'], a: 2 },
+                { type: 'single', q: 'What is the past tense of the verb "to treat"?', o: ['Treat', 'Treated', 'Treats', 'Will treat'], a: 1 },
+                { type: 'single', q: 'Choose the correct word: "The new polish will dry very fast under our ______."', o: ['Nail File', 'Styling Chair', 'LED lamp', 'Tweezers'], a: 2 },
+                { type: 'single', q: 'Which adverb is "de Frecuencia"?', o: ['Frequently', 'Afterward', 'Precisely', 'Everywhere'], a: 0 },
+                { type: 'single', q: 'Complete the sentence: "This is a ______ lotion for irritated skin."', o: ['calm', 'calmed', 'calming', 'calms'], a: 2 },
+                { type: 'single', q: 'What is the verb form of the noun "protection"?', o: ['To protect', 'Protective', 'Protected', 'Protecting'], a: 0 },
+                { type: 'single', q: 'In the sentence "The treatment was successful", what type of word is "successful"?', o: ['Noun', 'Verb', 'Adverb', 'Adjective'], a: 3 },
+                { type: 'single', q: 'Choose the correct sentence structure:', o: ['She skillfully a high-frequency machine used.', 'She used skillfully a high-frequency machine.', 'She used a high-frequency machine skillfully.', 'A high-frequency machine she skillfully used.'], a: 2 },
+                { type: 'single', q: 'Which word means "sin dolor"?', o: ['Harmless', 'Weightless', 'Painless', 'Flawless'], a: 2 },
+                { type: 'single', q: 'Complete the sentence: "I will start by carefully ______ and shaping your nails."', o: ['file', 'filed', 'filing', 'files'], a: 2 },
+                { type: 'single', q: 'What is the opposite of "Long-lasting"?', o: ['Voluminous', 'Even-toned', 'Youthful', 'Short-lived'], a: 3 },
+                { type: 'single', q: 'The word "Cleanser" is a:', o: ['Verb', 'Adjective', 'Noun', 'Adverb'], a: 2 },
+                { type: 'single', q: 'Choose the correct comparative form: "This formula is ______ effective than the old one."', o: ['most', 'more', 'lesser', 'much'], a: 1 },
+                { type: 'single', q: 'Complete the sentence: "A new client always ______ out a complete clinical history form."', o: ['fill', 'fills', 'filled', 'will fill'], a: 1 },
+                { type: 'single', q: 'Which word is an adjective ending in "-less"?', o: ['Powerful', 'Beautiful', 'Careful', 'Effortless'], a: 3 }
+            ]
+        }
+    };
+
+    // --- LÓGICA DE CADA EXAMEN (Función Universal con nueva mecánica) ---
+    function initializeExam(examSection) {
+        const examKey = examSection.id.replace('exam-', '');
+        examSection.innerHTML = generateExamHTML(examKey);
+        
+        const startTime = new Date();
+        let score = 0;
+        const data = examData[examKey];
+        const totalQuestions = data.totalQuestions;
+        let answeredQuestions = 0;
+        let isGraded = false;
+
+        const progressBar = examSection.querySelector('.progress-bar');
+        const optionsContainers = examSection.querySelectorAll('.options');
+        const actionBtn = examSection.querySelector('.action-btn');
+        
+        function updateProgressBar() {
+            const answeredSet = new Set();
+            examSection.querySelectorAll('.options').forEach(container => {
+                if (container.querySelector('.option.selected')) {
+                    answeredSet.add(container);
+                }
+            });
+            answeredQuestions = answeredSet.size;
+            const percentage = answeredQuestions > 0 ? (answeredQuestions / totalQuestions) * 100 : 0;
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = `${Math.round(percentage)}%`;
+        }
+        updateProgressBar();
+
+        optionsContainers.forEach(container => {
+            container.addEventListener('click', function(event) {
+                if (isGraded || !event.target.classList.contains('option')) return;
+
+                const previouslySelected = this.querySelector('.option.selected');
+                if (previouslySelected) {
+                    previouslySelected.classList.remove('selected');
+                }
+                
+                event.target.classList.add('selected');
+                this.closest('.question-card').classList.remove('unanswered-highlight');
+                updateProgressBar();
+            });
+        });
+        
+        actionBtn.addEventListener('click', function() {
+            if (!isGraded) {
+                // --- FASE DE CALIFICACIÓN ---
+                examSection.querySelectorAll('.question-card').forEach(card => card.classList.remove('unanswered-highlight'));
+                
+                const allAnswered = Array.from(optionsContainers).every(container => container.querySelector('.option.selected'));
+
+                if (!allAnswered) {
+                    alert('Por favor, responde todas las preguntas antes de calificar.');
+                    optionsContainers.forEach(optionsContainer => {
+                        if (!optionsContainer.querySelector('.option.selected')) {
+                            optionsContainer.closest('.question-card').classList.add('unanswered-highlight');
+                        }
+                    });
+                    return;
+                }
+
+                score = 0; // Resetear score para el cálculo
+                optionsContainers.forEach((container, index) => {
+                    const selectedOption = container.querySelector('.option.selected');
+                    const questionData = data.questions[index];
+
+                    if (questionData.type === 'multi') {
+                         if (selectedOption.getAttribute('data-validity') === 'true') {
+                            score++;
+                        }
+                        container.querySelectorAll('.option').forEach(opt => {
+                             const isValid = opt.getAttribute('data-validity') === 'true';
+                             opt.classList.add(isValid ? 'valid' : 'invalid');
+                        });
+                    } else { // type 'single'
+                        const correctOption = container.querySelector('[data-correct="true"]');
+                        if (selectedOption.getAttribute('data-correct') === 'true') {
+                            selectedOption.classList.add('valid');
+                            score++;
+                        } else {
+                            selectedOption.classList.add('invalid');
+                            if (correctOption) correctOption.classList.add('valid');
+                        }
+                    }
+                });
+
+                isGraded = true;
+                this.textContent = 'Finalizar y Ver Calificación';
+                this.classList.add('ready-to-submit');
+                optionsContainers.forEach(c => c.style.pointerEvents = 'none'); 
+
+            } else {
+                // --- FASE DE FINALIZACIÓN Y ENVÍO ---
+                const loader = document.getElementById('loader');
+                loader.style.display = 'flex';
+
+                const studentName = examSection.querySelector('.nombre').value || "No especificado";
+                const studentLic = examSection.querySelector('.licenciatura').value || "No especificada";
+                const studentGroup = examSection.querySelector('.grupo').value || "No especificado";
+                const studentMateria = examSection.querySelector('.materia').value || "No especificada";
+                
+                let finalScore = (score / totalQuestions) * 10;
+                if (finalScore > 10) finalScore = 10;
+
+
+                const now = new Date();
+                const timestamp = now.toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+                const endTime = new Date();
+                const timeDiff = endTime - startTime;
+                const minutes = Math.floor(timeDiff / 60000);
+                const seconds = ((timeDiff % 60000) / 1000).toFixed(0);
+                const timeTakenString = `${minutes} min, ${seconds} seg`;
+
+                const resultsCard = document.getElementById('results-card');
+                resultsCard.querySelector('#card-materia').textContent = studentMateria;
+                resultsCard.querySelector('#card-nombre').textContent = studentName;
+                resultsCard.querySelector('#card-lic').textContent = studentLic;
+                resultsCard.querySelector('#card-grupo').textContent = studentGroup;
+                resultsCard.querySelector('#card-score').textContent = `${finalScore.toFixed(1)} / 10.0`;
+                resultsCard.querySelector('#card-time').textContent = timeTakenString;
+                resultsCard.querySelector('#card-timestamp').textContent = timestamp;
+                
+                const phoneNumber = "522221158614";
+                const message = `*Resultado de Examen de ${studentMateria}*:\n\n*Nombre:* ${studentName}\n*Licenciatura:* ${studentLic}\n*Grado y Grupo:* ${studentGroup}\n\n*Calificación Obtenida:* ${finalScore.toFixed(1)} / 10.0\n*Tiempo Empleado:* ${timeTakenString}\n*Fecha y Hora:* ${timestamp}`;
+                const whatsappLink = document.getElementById('whatsapp-link');
+                whatsappLink.href = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+                document.getElementById('download-student-copy').addEventListener('click', () => {
+                    generateAndDownloadExamFile(examKey, 'estudiante');
+                });
+
+                setTimeout(() => {
+                    html2canvas(resultsCard, { scale: 2 }).then(canvas => {
+                        document.getElementById('result-image').src = canvas.toDataURL('image/png');
+                        loader.style.display = 'none';
+                        document.getElementById('results-modal').style.display = "flex";
+                    });
+                }, 500);
+
+                this.style.display = 'none';
+            }
+        });
+    }
+
+    // --- GENERACIÓN DINÁMICA DE PLANTILLAS DE EXAMEN ---
+    function generateExamHTML(examKey) {
+        const data = examData[examKey];
+        if (!data) return '<div>Error: Examen no encontrado.</div>';
+        
+        let caseStudyHTML = '';
+        if (data.caseStudies) {
+            for (const key in data.caseStudies) {
+                caseStudyHTML += `<div class="case-study">${data.caseStudies[key]}</div>`;
+            }
+        }
+
+        let baseHTML = `
+            <div class="main-container">
+                <div class="header"><h1>${data.title}</h1></div>
+                <div class="student-info">
+                    <input type="text" class="nombre" placeholder="Nombre Completo">
+                    <input type="text" class="licenciatura" placeholder="Licenciatura">
+                    <input type="text" class="grupo" placeholder="Grado y Grupo">
+                    <input type="text" class="materia" value="${data.title}" readonly>
+                </div>
+                ${caseStudyHTML}
+                <div class="progress-container"><div class="progress-bar"></div></div>
+                <div class="exam-container">
+                    {{QUESTIONS}}
+                </div>
+                <button class="action-btn">Calificar Examen</button>
+            </div>`;
+        
+        let questionsHTML = '';
+        data.questions.forEach((item, index) => {
+            let optionsHTML = '';
+            if (item.type === 'multi') {
+                item.o.forEach((opt, optIndex) => {
+                    optionsHTML += `<div class="option" data-validity="${item.v[optIndex]}">${String.fromCharCode(65 + optIndex)}) ${opt}</div>`;
+                });
+            } else { // type 'single'
+                 item.o.forEach((opt, optIndex) => {
+                    optionsHTML += `<div class="option" ${optIndex === item.a ? 'data-correct="true"' : ''}>${String.fromCharCode(65 + optIndex)}) ${opt}</div>`;
+                });
+            }
+            questionsHTML += `
+                <div class="question-card">
+                    <div class="question-header">Pregunta ${index + 1}</div>
+                    <p class="question-text">${item.q}</p>
+                    <div class="options">${optionsHTML}</div>
+                </div>`;
+        });
+
+        return baseHTML.replace('{{QUESTIONS}}', questionsHTML);
+    }
+
+    const resultsModal = document.getElementById('results-modal');
+    resultsModal.querySelector('.close-btn').onclick = () => { resultsModal.style.display = "none"; };
+    window.addEventListener('click', (event) => { if (event.target == resultsModal) resultsModal.style.display = "none"; });
+    
+    // --- LÓGICA DEL ÁREA DEL MAESTRO Y DESCARGAS ---
+    const teacherBtn = document.getElementById('teacher-area-btn');
+    const teacherLoginModal = document.getElementById('teacher-login-modal');
+    const teacherModal = document.getElementById('teacher-modal');
+    const teacherPasswordInput = document.getElementById('teacher-password-input');
+    const teacherPasswordSubmit = document.getElementById('teacher-password-submit');
+    const teacherPasswordError = document.getElementById('teacher-password-error');
+
+    teacherBtn.addEventListener('click', () => {
+        teacherPasswordInput.value = '';
+        teacherPasswordError.style.display = 'none';
+        teacherLoginModal.style.display = 'flex';
+        teacherPasswordInput.focus();
+    });
+
+    teacherLoginModal.querySelector('.close-btn').onclick = () => { teacherLoginModal.style.display = 'none'; };
+    teacherModal.querySelector('.close-btn').onclick = () => { teacherModal.style.display = 'none'; };
+
+    teacherPasswordSubmit.addEventListener('click', () => {
+        if (teacherPasswordInput.value === '666777') {
+            teacherLoginModal.style.display = 'none';
+            populateTeacherModal();
+            teacherModal.style.display = 'flex';
+        } else {
+            teacherPasswordError.style.display = 'block';
+            teacherPasswordInput.value = '';
+        }
+    });
+    teacherPasswordInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') teacherPasswordSubmit.click(); });
+    window.addEventListener('click', (event) => { 
+        if (event.target === teacherLoginModal) teacherLoginModal.style.display = 'none'; 
+        if (event.target === teacherModal) teacherModal.style.display = 'none';
+    });
+
+    function generateExamIcon(index) {
+        const colors = ['#0d47a1', '#880e4f', '#1976d2', '#6a0b3c', '#2e7d32', '#c62828', '#004d40'];
+        const color = colors[index % colors.length];
+        return `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 19.5C4 18.837 4.26339 18.2011 4.73223 17.7322C5.20107 17.2634 5.83696 17 6.5 17H20" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6.5 2H20V22H6.5C5.83696 22 5.20107 21.7366 4.73223 21.2678C4.26339 20.7989 4 20.163 4 19.5V8.5C4 7.83696 4.26339 7.20107 4.73223 6.73223C5.20107 6.26339 5.83696 6 6.5 6H20" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+    }
+
+    function populateTeacherModal() {
+        const teacherContainer = document.getElementById('teacher-answers-container');
+        teacherContainer.innerHTML = ''; 
+        let examIndex = 0;
+        for (const examKey in examData) {
+            const data = examData[examKey];
+            const block = document.createElement('div');
+            block.className = 'exam-answer-block';
+
+            let answersHTML = '<ol>';
+            data.questions.forEach((q) => {
+                let correctAnswerText = '';
+                if (q.type === 'multi') {
+                    const correctOptions = q.o.filter((opt, i) => q.v[i] === true); 
+                    correctAnswerText = correctOptions.map(opt => `&bull; ${opt}`).join('<br>');
+                } else {
+                    correctAnswerText = q.o[q.a];
+                }
+                answersHTML += `<li><b>${q.q}</b><br><span class="correct-answer">${correctAnswerText}</span></li>`;
+            });
+            answersHTML += '</ol>';
+            answersHTML += `<button class="download-btn" data-exam-key="${examKey}">Descargar Clave</button>`;
+
+            block.innerHTML = `
+                <div class="exam-answer-header" data-target="${examKey}-content">
+                    ${generateExamIcon(examIndex)}
+                    <span>${data.title}</span>
+                </div>
+                <div id="${examKey}-content" class="exam-answer-content">
+                    ${answersHTML}
+                </div>
+            `;
+            teacherContainer.appendChild(block);
+            examIndex++;
+        }
+
+        document.querySelectorAll('.exam-answer-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const content = document.getElementById(header.dataset.target);
+                if (content.style.display === 'block') {
+                    content.style.display = 'none';
+                } else {
+                    content.style.display = 'block';
+                }
+            });
+        });
+
+        document.querySelectorAll('.download-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const key = e.target.dataset.examKey;
+                generateAndDownloadExamFile(key, 'maestro');
+            });
+        });
+    }
+
+    function generateAndDownloadExamFile(examKey, forRole = 'maestro') {
+        const data = examData[examKey];
+        if (!data) return;
+
+        let fileContent = `COPIA DE EXAMEN - ${data.title.toUpperCase()}\n`;
+        fileContent += "========================================\n\n";
+
+        data.questions.forEach((q, index) => {
+            fileContent += `PREGUNTA ${index + 1}: ${q.q}\n\n`;
+            q.o.forEach((opt, optIndex) => {
+                fileContent += `${String.fromCharCode(65 + optIndex)}) ${opt}\n`;
+            });
+            fileContent += "\n";
+
+            if (q.type === 'multi') {
+                const correctOptions = q.o.filter((opt, i) => q.v[i] === true);
+                const correctIndices = q.v.map((val, i) => val ? String.fromCharCode(65 + i) : null).filter(Boolean);
+                fileContent += `RESPUESTA(S) CORRECTA(S): ${correctIndices.join(', ')}\n`;
+                 if(forRole === 'maestro') {
+                    fileContent += `${correctOptions.join(' / ')}\n`;
+                }
+            } else { // type 'single'
+                fileContent += `RESPUESTA CORRECTA: ${String.fromCharCode(65 + q.a)}) ${q.o[q.a]}\n`;
+            }
+            fileContent += "----------------------------------------\n\n";
+        });
+
+        const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        let fileName = forRole === 'maestro' ? `Respuestas - ${data.title}.txt` : `Copia de Examen - ${data.title}.txt`;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+</body>
+</html>
